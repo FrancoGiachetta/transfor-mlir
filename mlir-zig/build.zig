@@ -3,33 +3,43 @@ const std = @import("std");
 pub fn build(b: *std.Build) anyerror!void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
-    const include_dir = "/home/linuxbrew/.linuxbrew/opt/llvm@22/include";
 
-    const modules: []const struct { name: []const u8, header: []const u8 } = &.{
+    const llvm_prefix = b.option(
+        []const u8,
+        "llvm-prefix",
+        "LLVM/MLIR installation prefix",
+    ) orelse "/home/linuxbrew/.linuxbrew/opt/llvm@22";
+
+    const include_dir = b.pathJoin(&.{ llvm_prefix, "include" });
+
+    const bindings = [_]struct { name: []const u8, header: []const u8 }{
         .{ .name = "mlir", .header = "src/mlir_c.h" },
         .{ .name = "llvm", .header = "src/llvm_c.h" },
     };
 
-    var imports: [modules.len]std.Build.Module.Import = undefined;
+    var imports: [bindings.len]std.Build.Module.Import = undefined;
 
-    for (modules, 0..) |m, i| {
+    for (bindings, 0..) |binding, i| {
         const gen = b.addSystemCommand(&.{
-            "zig",               "translate-c",
-            "-I" ++ include_dir, m.header,
+            b.graph.zig_exe,
+            "translate-c",
+            "-I",
+            include_dir,
         });
-        const out = gen.captureStdOut(.{});
+        gen.addFileArg(b.path(binding.header));
 
-        // Install it to zig-out/mlir.zig (concrete path on disk)
-        const install_file = try std.fmt.allocPrint(b.allocator, "{s}.zig", .{m.name});
-        const install = b.addInstallFile(out, install_file);
-
-        b.getInstallStep().dependOn(&install.step);
-        b.allocator.free(install_file);
+        // captureStdOut produces a file named "stdout" (no .zig extension).
+        // A module root must be a .zig file, so copy it to a named file.
+        const raw = gen.captureStdOut(.{});
+        const root = b.addWriteFiles().addCopyFile(
+            raw,
+            b.fmt("{s}.zig", .{binding.name}),
+        );
 
         imports[i] = .{
-            .name = m.name,
+            .name = binding.name,
             .module = b.createModule(.{
-                .root_source_file = out,
+                .root_source_file = root,
                 .target = target,
                 .optimize = optimize,
                 .link_libc = true,
@@ -43,4 +53,20 @@ pub fn build(b: *std.Build) anyerror!void {
         .optimize = optimize,
         .imports = &imports,
     });
+
+    // Type-check only. emit_object avoids linking, so you see the real
+    // compile errors instead of a wall of undefined C symbols.
+    const check = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/tests.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &imports,
+            .link_libc = true,
+        }),
+        .emit_object = true,
+    });
+
+    const check_step = b.step("check", "Type-check without linking");
+    check_step.dependOn(&check.step);
 }

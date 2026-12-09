@@ -1,6 +1,6 @@
 const mlir = @import("mlir");
 
-const Context = struct {
+pub const Context = struct {
     inner: mlir.MlirContext,
 
     const Self = @This();

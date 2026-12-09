@@ -1,46 +1,47 @@
-// const mlir = @import("mlir");
-// const llvm = @import("llvm");
-// const target = @import("target.zig");
+const std = @import("std");
+const mlir_zig = @import("mlir_zig");
+const llvm = @import("llvm");
+const target = @import("target.zig");
 
-// const MyModule = struct {
-//     const Self = @This();
+const context = mlir_zig.context;
+const module = mlir_zig.ir.module;
+const region = mlir_zig.ir.region;
+const block = mlir_zig.ir.block;
+const location = mlir_zig.ir.location;
+const operation = mlir_zig.ir.operation;
 
-//     inner: mlir.struct_MlirModule,
+const MyModule = struct {
+    inner: module.Module,
 
-//     pub fn init(ctx: mlir.struct_MlirContext) MyModule {
-//         target.initializar_llvm();
+    const Self = @This();
 
-//         const target_triple = llvm.LLVMGetDefaultTargetTriple();
-//         const data_layout = target.get_data_layout();
+    pub fn init(ctx: context.Context) MyModule {
+        target.initializar_llvm();
 
-//         defer {
-//             llvm.LLVMDisposeMessage(target_triple);
-//             llvm.LLVMDisposeMessage(data_layout);
-//         }
+        const target_triple = llvm.LLVMGetDefaultTargetTriple();
+        const data_layout = target.get_data_layout();
+        var reg = region.Region.init();
 
-//         var region = mlir.mlirRegionCreate();
+        defer {
+            llvm.LLVMDisposeMessage(target_triple);
+            llvm.LLVMDisposeMessage(data_layout);
+            reg.deinit();
+            ctx.deinit();
+        }
 
-//         region.mlirRegionAppendOwnedBlock(mlir.mlirBlockCreate(0, null, null));
+        const loc = location.Location.unknown(ctx);
+        reg.appendBlock(block.Block.init(.{}, .{}));
 
-//         var op_builder = mlir.mlirOperationStateGet("builtin.module", mlir.mlirLocationUnknownGet(ctx));
+        const op = operation.builder.OperationBuilder.init("builtin.module", loc).addAttributes(.{ .{ mlir.mlirIdentifierGet(ctx, "llvm.target_triple"), mlir.mlirStringAttrGet(target_triple) }, .{ mlir.mlirIdentifierGet(ctx, "llvm.data_layout"), mlir.mlirStringAttrGet(data_layout) } }).add_regions(1, .{reg}).build();
 
-//         for (0..1) |_| {
-//             op_builder.mlirOperationStateAddAttributes(2, &.{ mlir.mlirNamedAttributeGet(mlir.mlirIdentifierGet(ctx, "llvm.target_triple"), mlir.mlirStringAttrGet(target_triple)), mlir.mlirNamedAttributeGet(mlir.mlirIdentifierGet(ctx, "llvm.data_layout"), mlir.mlirStringAttrGet(data_layout)) });
-//         }
+        return module.Module.fromOperation(op);
+    }
 
-//         op_builder.mlirOperationStateAddOwnedRegions(1, .{region});
-//         const op = op_builder.mlirOperationCreate();
+    // pub fn populate_module(self: *Self, ctx: mlir.struct_MlirContext) void {
+    //     const loc = mlir.mlirLocationUnknownGet(ctx);
 
-//         return MyModule{ .inner = mlir.mlirModuleFromOperation(op) };
-//     }
+    //     var region = mlir.mlirRegionCreate();
 
-//     pub fn populate_module(self: *Self, ctx: mlir.struct_MlirContext) void {
-//         const loc = mlir.mlirLocationUnknownGet(ctx);
-
-//         var region = mlir.mlirRegionCreate();
-
-//         region.mlirRegionAppendOwnedBlock(mlir.mlirBlockCreate(0, null, null));
-
-        
-//     }
-// };
+    //     region.mlirRegionAppendOwnedBlock(mlir.mlirBlockCreate(0, null, null));
+    // }
+};
