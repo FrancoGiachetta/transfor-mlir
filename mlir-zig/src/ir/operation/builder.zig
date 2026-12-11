@@ -30,17 +30,15 @@ pub const OperationBuilder = struct {
     }
 
     /// Adds `N` regions.
-    pub fn addRegions(self: *Self, comptime N: usize, regions: [N]mlir.MlirRegion) *Self {
-        mlir.mlirOperationStateAddOwnedRegions(&self.inner, N, &regions);
+    pub fn addRegions(self: *Self, regions: []mlir.MlirRegion) *Self {
+        mlir.mlirOperationStateAddOwnedRegions(&self.inner, @intCast(regions.len), regions.ptr);
 
         return self;
     }
 
     /// Adds attributes.
-    pub fn addAttributes(self: *Self, attributes: []const struct { mlir.MlirIdentifier, mlir.MlirAttribute }) *Self {
-        for (attributes) |a| {
-            mlir.mlirOperationStateAddAttributes(&self.inner, 1, &mlir.mlirNamedAttributeGet(a[0], a[1]));
-        }
+    pub fn addAttributes(self: *Self, attributes: []const mlir.MlirNamedAttribute) *Self {
+        mlir.mlirOperationStateAddAttributes(&self.inner, @intCast(attributes.len), attributes.ptr);
 
         return self;
     }

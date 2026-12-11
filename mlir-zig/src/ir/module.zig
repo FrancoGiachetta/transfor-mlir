@@ -13,11 +13,11 @@ pub const Module = struct {
         return .{ .inner = mlir.mlirModuleCreateEmpty(loc.inner) };
     }
 
-    pub fn asOpteration(self: *Self) Operation {
+    pub fn asOperation(self: *const Self) Operation {
         return .{ .inner = mlir.mlirModuleGetOperation(self.inner) };
     }
 
-    pub fn body(self: *Self) ?Block {
+    pub fn body(self: *const Self) ?Block {
         const block = mlir.mlirModuleGetBody(self.inner);
 
         return if (block.ptr == null) null else .{ .inner = block };

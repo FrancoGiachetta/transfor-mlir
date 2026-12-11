@@ -12,11 +12,11 @@ pub const Operation = struct {
     const Self = @This();
 
     pub fn result(self: *const Self, position: usize) OperationError!mlir.MlirValue {
-        if (self.resultsCount() > position) {
-            return mlir.mlirOperationGetResult(self.inner, @intCast(position));
-        } else {
+        if (position >= self.resultsCount()) {
             return OperationError.ResultPositionOutOfBounds;
         }
+
+        return mlir.mlirOperationGetResult(self.inner, @intCast(position));
     }
 
     pub fn resultsCount(self: *const Self) usize {
