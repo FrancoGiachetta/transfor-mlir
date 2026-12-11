@@ -17,29 +17,29 @@ pub const OperationBuilder = struct {
 
     /// Adds operands.
     pub fn addOperands(self: *Self, operands: []const mlir.MlirValue) *Self {
-        mlir.mlirOperationStateAddOperands(self.inner, @intCast(operands.len), operands.ptr);
+        mlir.mlirOperationStateAddOperands(&self.inner, @intCast(operands.len), operands.ptr);
 
         return self;
     }
 
     /// Adds results.
     pub fn addResults(self: *Self, results: []const mlir.MlirType) *Self {
-        mlir.mlirOperationStateAddResults(self, results.len, results.ptr);
+        mlir.mlirOperationStateAddResults(&self.inner, @intCast(results.len), results.ptr);
 
-        return self.*;
+        return self;
     }
 
     /// Adds `N` regions.
     pub fn addRegions(self: *Self, comptime N: usize, regions: [N]mlir.MlirRegion) *Self {
-        mlir.mlirOperationStateAddOwnedRegions(self, N, &regions);
+        mlir.mlirOperationStateAddOwnedRegions(&self.inner, N, &regions);
 
         return self;
     }
 
     /// Adds attributes.
-    pub fn addAttributes(self: *Self, attributes: []const struct { mlir.MlirIdentifier, mlir.MlirAttribute }) Self {
+    pub fn addAttributes(self: *Self, attributes: []const struct { mlir.MlirIdentifier, mlir.MlirAttribute }) *Self {
         for (attributes) |a| {
-            mlir.mlirOperationStateAddAttributes(self, 1, mlir.mlirNamedAttributeGet(a[0], a[1]));
+            mlir.mlirOperationStateAddAttributes(&self.inner, 1, &mlir.mlirNamedAttributeGet(a[0], a[1]));
         }
 
         return self;
@@ -47,8 +47,8 @@ pub const OperationBuilder = struct {
 
     /// Builds the operation.
     pub fn build(self: *Self) ?Operation {
-        const op = mlir.mlirOperationCreate(self.inner);
+        const op = mlir.mlirOperationCreate(&self.inner);
 
-        return if (!op.ptr) null else .{ .inner = op };
+        return if (op.ptr == null) null else .{ .inner = op };
     }
 };

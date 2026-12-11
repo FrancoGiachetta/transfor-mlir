@@ -12,7 +12,7 @@ pub const Region = struct {
     }
 
     pub fn appendBlock(self: *Self, block: Block) Block {
-        mlir.mlirRegionAppendOwnedBlock(self.inner, block);
+        mlir.mlirRegionAppendOwnedBlock(self.inner, block.inner);
 
         return block;
     }
@@ -32,7 +32,7 @@ pub const Region = struct {
     pub fn firstBlock(self: *Self) ?Block {
         const block = mlir.mlirRegionGetFirstBlock(self.inner);
 
-        return if (!block.ptr) null else .{ .inner = block };
+        return if (block.ptr == null) null else .{ .inner = block };
     }
 
     pub fn deinit(self: *Self) void {

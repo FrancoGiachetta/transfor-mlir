@@ -11,7 +11,7 @@ pub const Operation = struct {
 
     const Self = @This();
 
-    pub fn result(self: *Self, position: usize) OperationError!mlir.MlirValue {
+    pub fn result(self: *const Self, position: usize) OperationError!mlir.MlirValue {
         if (self.resultsCount() > position) {
             return mlir.mlirOperationGetResult(self.inner, @intCast(position));
         } else {
@@ -19,7 +19,7 @@ pub const Operation = struct {
         }
     }
 
-    pub fn resultsCount(self: *Self) usize {
+    pub fn resultsCount(self: *const Self) usize {
         return @intCast(mlir.mlirOperationGetNumResults(self.inner));
     }
 };

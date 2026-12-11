@@ -1,7 +1,8 @@
 const location = @import("location.zig");
 const mlir = @import("mlir");
 
-const Operation = @import("operation.zig");
+const Operation = @import("operation.zig").Operation;
+const Block = @import("block.zig").Block;
 
 pub const Module = struct {
     inner: mlir.MlirModule,
@@ -16,14 +17,16 @@ pub const Module = struct {
         return .{ .inner = mlir.mlirModuleGetOperation(self.inner) };
     }
 
-    pub fn body(self: *Self) ?mlir.MlirBlock {
-        return mlir.mlirModuleGetBody(self.inner);
+    pub fn body(self: *Self) ?Block {
+        const block = mlir.mlirModuleGetBody(self.inner);
+
+        return if (block.ptr == null) null else .{ .inner = block };
     }
 
     pub fn fromOperation(op: Operation) ?Self {
-        const mod = mlir.mlirModuleFromOperation(op);
+        const mod = mlir.mlirModuleFromOperation(op.inner);
 
-        if (!mod.ptr) null else .{ .inner = mod };
+        return if (mod.ptr == null) null else .{ .inner = mod };
     }
 
     pub fn deinit(self: *Self) void {
