@@ -1,9 +1,13 @@
+const block = @This();
+
+pub const blockArg = @import("block/blockArg.zig");
 const mlir = @import("mlir");
 
 const Location = @import("location.zig").Location;
 const Operation = @import("operation.zig").Operation;
 const OperationError = @import("operation.zig").OperationError;
 const Region = @import("region.zig").Region;
+const Type = @import("type.zig").Type;
 
 pub const BlockError = error{ArgPositionOutOfBounds};
 
@@ -12,7 +16,7 @@ pub const Block = struct {
 
     const Self = @This();
 
-    const Argument = struct { mlir.MlirType, Location };
+    const Argument = struct { Type, Location };
 
     /// Create a block.
     pub fn init(comptime arguments: []const Argument) Self {
@@ -23,15 +27,17 @@ pub const Block = struct {
             const ty, const loc = argument;
 
             locs_raw[idx] = loc.inner;
-            tys_raw[idx] = ty;
+            tys_raw[idx] = ty.inner;
         }
 
-        const block = if (arguments.len == 0)
+        return .{ .inner = if (arguments.len == 0)
             mlir.mlirBlockCreate(@intCast(arguments.len), null, null)
         else
-            mlir.mlirBlockCreate(@intCast(arguments.len), &tys_raw, &locs_raw);
+            mlir.mlirBlockCreate(@intCast(arguments.len), &tys_raw, &locs_raw) };
+    }
 
-        return .{ .inner = block };
+    pub fn from(raw: mlir.MlirBlock) Self {
+        return .{ .inner = raw };
     }
 
     pub fn appendOperation(self: *Self, op: Operation) void {
@@ -39,7 +45,7 @@ pub const Block = struct {
     }
 
     pub fn appendOperationResult(self: *Self, op: Operation) OperationError!mlir.MlirValue {
-        try self.appendOperation(op);
+        self.appendOperation(op);
 
         return op.result(0);
     }
@@ -48,8 +54,8 @@ pub const Block = struct {
         mlir.mlirBlockInsertOwnedOperation(self.inner, position, op.inner);
     }
 
-    pub fn addArgument(self: *Self, @"type": mlir.MlirType, loc: Location) mlir.MlirValue {
-        return mlir.mlirBlockAddArgument(self.inner, @"type", loc.inner);
+    pub fn addArgument(self: *Self, @"type": Type, loc: Location) mlir.MlirValue {
+        return mlir.mlirBlockAddArgument(self.inner, @"type".inner, loc.inner);
     }
 
     pub fn parentRegion(self: *const Self) ?Region {

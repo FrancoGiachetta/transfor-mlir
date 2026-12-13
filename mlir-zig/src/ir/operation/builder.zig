@@ -1,7 +1,10 @@
 const mlir = @import("mlir");
-const location = @import("../location.zig");
 
+const Location = @import("../location.zig").Location;
 const Operation = @import("../operation.zig").Operation;
+const Region = @import("../region.zig").Region;
+const Type = @import("../type.zig").Type;
+const StringRef = @import("../../stringRef.zig").StringRef;
 
 pub const OperationBuilder = struct {
     inner: mlir.MlirOperationState,
@@ -9,10 +12,8 @@ pub const OperationBuilder = struct {
     const Self = @This();
 
     /// Creates an operation builder.
-    pub fn init(name: []const u8, loc: location.Location) Self {
-        const op_name: mlir.MlirStringRef = .{ .data = name.ptr, .length = name.len };
-
-        return .{ .inner = mlir.mlirOperationStateGet(op_name, loc.inner) };
+    pub fn init(name: []const u8, loc: Location) Self {
+        return .{ .inner = mlir.mlirOperationStateGet(StringRef.init(name).inner, loc.inner) };
     }
 
     /// Adds operands.
@@ -23,15 +24,26 @@ pub const OperationBuilder = struct {
     }
 
     /// Adds results.
-    pub fn addResults(self: *Self, results: []const mlir.MlirType) *Self {
-        mlir.mlirOperationStateAddResults(&self.inner, @intCast(results.len), results.ptr);
+    pub fn addResults(self: *Self, comptime results: []const Type) *Self {
+        var raw_tys: [results.len]mlir.MlirType = undefined;
+
+        inline for (results, 0..) |ty, idx| {
+            raw_tys[idx] = ty.inner;
+        }
+
+        mlir.mlirOperationStateAddResults(&self.inner, @intCast(results.len), raw_tys.ptr);
 
         return self;
     }
 
     /// Adds `N` regions.
-    pub fn addRegions(self: *Self, regions: []mlir.MlirRegion) *Self {
-        mlir.mlirOperationStateAddOwnedRegions(&self.inner, @intCast(regions.len), regions.ptr);
+    pub fn addRegions(self: *Self, comptime regions: []const Region) *Self {
+        var raw_regions: [regions.len]mlir.MlirType = undefined;
+
+        inline for (regions, 0..) |ty, idx| {
+            raw_regions[idx] = ty.inner;
+        }
+        mlir.mlirOperationStateAddOwnedRegions(&self.inner, @intCast(regions.len), raw_regions.ptr);
 
         return self;
     }
